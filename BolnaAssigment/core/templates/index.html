@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Voice Agent</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f7f5ef;
+            --panel: rgba(255, 255, 255, 0.82);
+            --panel-strong: #ffffff;
+            --text: #18181b;
+            --muted: #6b7280;
+            --line: #e5dfd3;
+            --accent: #111827;
+            --accent-soft: #f4efe4;
+            --mint: #c7f9cc;
+            --sky: #cde7ff;
+            --rose: #ffe1e9;
+            --success-bg: #dcfce7;
+            --success: #166534;
+            --pending-bg: #ffedd5;
+            --pending: #9a3412;
+            --danger-bg: #fff1f2;
+            --danger: #be123c;
+            --shadow: 0 18px 50px rgba(24, 24, 27, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            padding: 32px 18px;
+        }
+
+        main {
+            width: min(1080px, 100%);
+            margin: 0 auto;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 0.92fr) minmax(340px, 1.08fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(18px);
+        }
+
+        .full {
+            grid-column: 1 / -1;
+        }
+
+        h1,
+        h2 {
+            margin: 0 0 8px;
+            line-height: 1.2;
+            letter-spacing: 0;
+        }
+
+        h1 {
+            font-size: clamp(34px, 5vw, 56px);
+            max-width: 760px;
+        }
+
+        h2 {
+            font-size: 18px;
+        }
+
+        p {
+            line-height: 1.5;
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 15px;
+            margin: 0;
+        }
+
+        .agent-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .hero-panel {
+            background:
+                linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(244, 239, 228, 0.88)),
+                var(--panel-strong);
+            min-height: 220px;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--accent-soft);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 18px;
+            padding: 8px 11px;
+            text-transform: uppercase;
+        }
+
+        .agent-status {
+            background: var(--mint);
+            border: 1px solid rgba(22, 101, 52, 0.2);
+            border-radius: 999px;
+            color: var(--success);
+            font-size: 12px;
+            font-weight: 900;
+            padding: 9px 13px;
+            white-space: nowrap;
+        }
+
+        .invoice-grid {
+            display: grid;
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .invoice-button {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 12px;
+            align-items: center;
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--panel-strong);
+            color: var(--text);
+            cursor: pointer;
+            font: inherit;
+            padding: 16px;
+            text-align: left;
+            transition: background 160ms ease, border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+        }
+
+        .invoice-button:hover,
+        .invoice-button.active {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            box-shadow: 0 12px 28px rgba(24, 24, 27, 0.08);
+            transform: translateY(-1px);
+        }
+
+        .invoice-id {
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .amounts {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .badge {
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 6px 10px;
+            text-transform: uppercase;
+        }
+
+        .badge.paid {
+            background: var(--success-bg);
+            color: var(--success);
+        }
+
+        .badge.pending {
+            background: var(--pending-bg);
+            color: var(--pending);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 124px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.94);
+            color: var(--text);
+            font: inherit;
+            line-height: 1.5;
+            padding: 14px 15px;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            border-color: var(--accent);
+            outline: 4px solid rgba(17, 24, 39, 0.08);
+        }
+
+        .voice-actions {
+            display: block;
+            margin-top: 12px;
+        }
+
+        button.action {
+            border: 0;
+            border-radius: 8px;
+            background: var(--accent);
+            color: #ffffff;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 800;
+            min-height: 50px;
+            padding: 13px 18px;
+            transition: background 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+            width: 100%;
+        }
+
+        button.action:hover {
+            background: #000000;
+            box-shadow: 0 14px 28px rgba(24, 24, 27, 0.18);
+            transform: translateY(-1px);
+        }
+
+        button.action:disabled {
+            cursor: wait;
+            opacity: 0.68;
+        }
+
+        .secondary {
+            background: #e2e8f0 !important;
+            color: var(--text) !important;
+        }
+
+        .mic-status {
+            color: var(--muted);
+            font-size: 13px;
+            margin: 12px 0 0;
+        }
+
+        .voice-output,
+        .error,
+        .result {
+            display: none;
+            margin-top: 16px;
+        }
+
+        .voice-output,
+        .result {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--panel-strong);
+            padding: 16px;
+        }
+
+        .reply {
+            font-weight: 700;
+            line-height: 1.5;
+        }
+
+        .error {
+            background: var(--danger-bg);
+            border: 1px solid #fecdd3;
+            border-radius: 8px;
+            color: var(--danger);
+            padding: 14px;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .metric {
+            background: #fafafa;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .metric-label {
+            color: var(--muted);
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .metric-value {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .voice-panel {
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.78)),
+                var(--panel-strong);
+        }
+
+        .agent-chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 16px 0 18px;
+        }
+
+        .agent-chip {
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 800;
+            padding: 7px 10px;
+        }
+
+        .agent-chip:nth-child(2) {
+            background: var(--sky);
+            color: #164e63;
+        }
+
+        .agent-chip:nth-child(3) {
+            background: var(--rose);
+            color: #9f1239;
+        }
+
+        @media (max-width: 780px) {
+            body {
+                padding: 16px;
+            }
+
+            .layout,
+            .voice-actions,
+            .result-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .agent-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .invoice-button {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-panel {
+                min-height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <section class="panel full hero-panel">
+            <div class="agent-header">
+                <div>
+                    <div class="eyebrow">Bolna voice agent</div>
+                    <h1>Hello user, I am your voice agent Bolna.</h1>
+                    <p class="muted">Ask me about an invoice and I will tell you the payment status, expected amount, received amount, and mismatch.</p>
+                </div>
+                <div class="agent-status">Ready</div>
+            </div>
+        </section>
+
+        <div class="layout">
+            <section class="panel">
+                <h2>Available Invoice IDs</h2>
+                <p class="muted">Tap one invoice to load it into Bolna.</p>
+
+                <div class="invoice-grid" aria-label="Available invoice IDs">
+                    <button class="invoice-button" type="button" data-id="INV-101">
+                        <span class="invoice-id">INV-101</span>
+                        <span class="amounts">Expected 1200, received 1200</span>
+                        <span class="badge paid">paid</span>
+                    </button>
+                    <button class="invoice-button" type="button" data-id="INV-102">
+                        <span class="invoice-id">INV-102</span>
+                        <span class="amounts">Expected 800, received 0</span>
+                        <span class="badge pending">pending</span>
+                    </button>
+                    <button class="invoice-button" type="button" data-id="INV-103">
+                        <span class="invoice-id">INV-103</span>
+                        <span class="amounts">Expected 500, received 300</span>
+                        <span class="badge pending">pending</span>
+                    </button>
+                </div>
+
+                <article id="result" class="result" aria-live="polite">
+                    <h2 id="resultInvoiceId"></h2>
+                    <span id="resultStatus" class="badge"></span>
+                    <div class="result-grid">
+                        <div class="metric">
+                            <div class="metric-label">Expected</div>
+                            <div id="resultExpected" class="metric-value"></div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Received</div>
+                            <div id="resultReceived" class="metric-value"></div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Mismatch</div>
+                            <div id="resultMismatch" class="metric-value"></div>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="panel voice-panel">
+                <h2>Speak To Agent</h2>
+                <p class="muted">Speak naturally or edit the prompt before asking.</p>
+                <div class="agent-chip-row" aria-label="Agent capabilities">
+                    <span class="agent-chip">voice first</span>
+                    <span class="agent-chip">invoice lookup</span>
+                    <span class="agent-chip">auto reply</span>
+                </div>
+
+                <label for="voiceQuery">Your invoice question</label>
+                <textarea id="voiceQuery">Can you check invoice INV-103?</textarea>
+
+                <div class="voice-actions">
+                    <button id="micButton" class="action" type="button">Ask Bolna</button>
+                </div>
+                <p id="micStatus" class="mic-status">Microphone is idle.</p>
+
+                <div id="voiceError" class="error" role="alert"></div>
+                <div id="voiceOutput" class="voice-output" aria-live="polite">
+                    <div id="voiceReply" class="reply"></div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const invoiceButtons = document.querySelectorAll("[data-id]");
+        const voiceQuery = document.querySelector("#voiceQuery");
+        const micButton = document.querySelector("#micButton");
+        const micStatus = document.querySelector("#micStatus");
+        const voiceError = document.querySelector("#voiceError");
+        const voiceOutput = document.querySelector("#voiceOutput");
+        const voiceReply = document.querySelector("#voiceReply");
+        const result = document.querySelector("#result");
+        const resultInvoiceId = document.querySelector("#resultInvoiceId");
+        const resultStatus = document.querySelector("#resultStatus");
+        const resultExpected = document.querySelector("#resultExpected");
+        const resultReceived = document.querySelector("#resultReceived");
+        const resultMismatch = document.querySelector("#resultMismatch");
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        let recognition = null;
+        let isListening = false;
+        let lastAssistantReply = "";
+        let selectedInvoiceId = "INV-103";
+
+        const currency = new Intl.NumberFormat("en-IN", {
+            style: "currency",
+            currency: "INR",
+            maximumFractionDigits: 0,
+        });
+
+        invoiceButtons.forEach((button) => {
+            button.addEventListener("click", () => {
+                invoiceButtons.forEach((item) => item.classList.remove("active"));
+                button.classList.add("active");
+                selectedInvoiceId = button.dataset.id;
+                voiceQuery.value = `Can you check invoice ${button.dataset.id}?`;
+                voiceQuery.focus();
+            });
+        });
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = "en-IN";
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            recognition.addEventListener("start", () => {
+                isListening = true;
+                micButton.disabled = true;
+                micStatus.textContent = "Listening... ask about an invoice ID.";
+            });
+
+            recognition.addEventListener("result", async (event) => {
+                const transcript = event.results[0][0].transcript;
+                voiceQuery.value = transcript;
+                micStatus.textContent = "Captured your question. Asking agent...";
+                await runAgentFlow();
+            });
+
+            recognition.addEventListener("error", (event) => {
+                const errorMessages = {
+                    "not-allowed": "Microphone permission was blocked. Type your invoice question and click Ask Bolna.",
+                    "no-speech": "I did not hear anything. Try again, or type the invoice question.",
+                    "audio-capture": "No microphone was found. Type your invoice question and click Ask Bolna.",
+                    "network": "Browser voice recognition is unavailable right now. Type your invoice question and click Ask Bolna.",
+                };
+                micStatus.textContent = errorMessages[event.error] || `Microphone error: ${event.error}`;
+                voiceQuery.focus();
+                voiceQuery.select();
+                micButton.disabled = false;
+                isListening = false;
+            });
+
+            recognition.addEventListener("end", () => {
+                isListening = false;
+                micButton.disabled = false;
+                if (micStatus.textContent.startsWith("Listening")) {
+                    micStatus.textContent = "Microphone stopped. Try again if nothing was captured.";
+                }
+            });
+        } else {
+            micStatus.textContent = "Voice input is not supported in this browser. Type your invoice question and click Ask Bolna.";
+        }
+
+        micButton.addEventListener("click", async () => {
+            if (!recognition) {
+                await runAgentFlow();
+                return;
+            }
+
+            try {
+                if (isListening) {
+                    recognition.stop();
+                    return;
+                }
+                recognition.start();
+            } catch (error) {
+                await runAgentFlow();
+            }
+        });
+
+        async function runAgentFlow() {
+            const transcript = voiceQuery.value.trim();
+            const invoiceId = extractInvoiceId(transcript) || selectedInvoiceId;
+
+            if (!transcript) {
+                micStatus.textContent = "Ask about an invoice, for example: Can you check invoice INV-103?";
+                voiceQuery.focus();
+                return;
+            }
+
+            micButton.disabled = true;
+            voiceError.style.display = "none";
+            voiceOutput.style.display = "none";
+            micStatus.textContent = "Agent is checking invoice status...";
+
+            try {
+                const response = await fetch("/bolna-webhook", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({transcript, invoiceId}),
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    showVoiceError(data.reply || data.message || data.error || "Agent flow failed.");
+                    return;
+                }
+
+                voiceReply.textContent = data.reply;
+                lastAssistantReply = data.reply;
+                voiceOutput.style.display = "block";
+                showResult(data.invoice);
+
+                if (!speak(data.reply)) {
+                    micStatus.textContent = "Response ready. Speech playback is unavailable in this browser.";
+                }
+            } catch (error) {
+                showVoiceError("Could not reach the agent webhook. Please try again.");
+            } finally {
+                micButton.disabled = false;
+            }
+        }
+
+        function showResult(data) {
+            resultInvoiceId.textContent = data.invoiceId;
+            resultStatus.textContent = data.status;
+            resultStatus.className = `badge ${data.status.toLowerCase()}`;
+            resultExpected.textContent = currency.format(data.expected);
+            resultReceived.textContent = currency.format(data.received);
+            resultMismatch.textContent = currency.format(data.mismatch);
+            result.style.display = "block";
+        }
+
+        function showVoiceError(message) {
+            voiceError.textContent = message;
+            voiceError.style.display = "block";
+            micStatus.textContent = message;
+        }
+
+        function extractInvoiceId(text) {
+            const invoiceMatch = text.toUpperCase().match(/\bINV[-\s]?\d{3,}\b/);
+            if (invoiceMatch) {
+                return invoiceMatch[0].replace(" ", "-");
+            }
+
+            const numberMatch = text.match(/\b\d{3,}\b/);
+            return numberMatch ? `INV-${numberMatch[0]}` : "";
+        }
+
+        function getPreferredVoice() {
+            const voices = window.speechSynthesis.getVoices();
+            const indianMaleVoice = voices.find((voice) =>
+                /prabhat|rishi|ravi|amit|male/i.test(voice.name)
+                && /en-IN|hi-IN/i.test(voice.lang)
+            );
+            return indianMaleVoice
+                || voices.find((voice) => /en-IN/i.test(voice.lang))
+                || voices.find((voice) => /hi-IN/i.test(voice.lang))
+                || voices.find((voice) => /prabhat|rishi|ravi|amit/i.test(voice.name))
+                || voices.find((voice) => voice.lang && voice.lang.startsWith("en"));
+        }
+
+        function speak(message) {
+            if (!("speechSynthesis" in window)) {
+                micStatus.textContent = "Speech playback is not supported in this browser.";
+                return false;
+            }
+
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.resume();
+            const utterance = new SpeechSynthesisUtterance(message);
+            utterance.lang = "en-IN";
+            utterance.rate = 0.86;
+            utterance.pitch = 0.96;
+            utterance.volume = 0.9;
+
+            const preferredVoice = getPreferredVoice();
+            if (preferredVoice) {
+                utterance.voice = preferredVoice;
+            }
+
+            utterance.onerror = () => {
+                micStatus.textContent = "Could not play audio automatically in this browser.";
+            };
+
+            utterance.onend = () => {
+                micStatus.textContent = "Assistant response spoken.";
+            };
+
+            window.speechSynthesis.speak(utterance);
+            micStatus.textContent = "Speaking assistant response...";
+            return true;
+        }
+
+        window.speechSynthesis?.addEventListener?.("voiceschanged", () => {
+            getPreferredVoice();
+        });
+    </script>
+</body>
+</html>
